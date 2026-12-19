@@ -11,11 +11,9 @@ update()
 
 function startBackground(){
   const canvas=document.querySelector('canvas')
-  const toggle=document.querySelector('.hero button')
   const draw=createSpectrum(canvas)
   if(!draw)return
-  const preference=matchMedia('(prefers-reduced-motion: reduce)')
-  let paused=preference.matches, visible=true, frame=0, last=0, elapsed=0
+  let visible=true, frame=0, last=0, elapsed=0
   const state={x:.5,y:.5,time:4.4,chat:1,light:0,direction:1,pulse:0,wipe:0}
   function tick(now){
     frame=requestAnimationFrame(tick)
@@ -27,17 +25,12 @@ function startBackground(){
   }
   function sync(){
     cancelAnimationFrame(frame)
-    toggle.hidden=canvas.hidden
-    toggle.classList.toggle('paused',paused)
-    toggle.setAttribute('aria-label',paused?'播放背景动画':'暂停背景动画')
     if(visible&&!document.hidden&&!canvas.hidden){
       draw(state)
       last=performance.now()
-      if(!paused)frame=requestAnimationFrame(tick)
+      frame=requestAnimationFrame(tick)
     }
   }
-  toggle.onclick=()=>{paused=!paused;sync()}
-  preference.onchange=()=>{paused=preference.matches;sync()}
   document.addEventListener('visibilitychange',sync)
   canvas.addEventListener('webglcontextlost',sync)
   canvas.addEventListener('spectrumrestored',sync)
