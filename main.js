@@ -1,11 +1,3 @@
-const art=document.querySelector('.art'), slides=[...art.children]
-let current=0
-document.querySelectorAll('button').forEach((button,n)=>button.onclick=()=>{
-  slides[current].hidden=true
-  current=(current+(n?1:2))%3
-  slides[current].hidden=false
-  document.querySelector('output').textContent='0'+(current+1)+' / 03'
-})
 for(let i=0;i<14;i++)document.querySelector('.keys').append(document.createElement('i'))
 for(let i=0;i<48;i++)document.querySelector('.map').append(document.createElement('i'))
 const links=[...document.querySelectorAll('nav a')]
@@ -16,10 +8,47 @@ function update(){
 }
 addEventListener('scroll',update,{passive:true})
 update()
-if(matchMedia('(pointer:fine) and (prefers-reduced-motion:no-preference)').matches){
-  document.querySelector('figure').onpointermove=e=>{
-    const box=art.getBoundingClientRect()
-    art.style.transform='perspective(900px) rotateY('+((e.clientX-box.left)/box.width-.5)*16+'deg) rotateX('+(.5-(e.clientY-box.top)/box.height)*16+'deg)'
+
+function startBackground(){
+  const canvas=document.querySelector('canvas')
+  const toggle=document.querySelector('.hero button')
+  const draw=createSpectrum(canvas)
+  if(!draw)return
+  const preference=matchMedia('(prefers-reduced-motion: reduce)')
+  let paused=preference.matches, visible=true, frame=0, last=0, elapsed=0
+  const state={x:.5,y:.5,time:4.4,chat:1,light:0,direction:1,pulse:0,wipe:0}
+  function tick(now){
+    frame=requestAnimationFrame(tick)
+    if(now-last<32)return
+    elapsed+=Math.min(80,now-last)/1000
+    last=now
+    state.time=4.4+3.95*Math.sin(elapsed*.21)
+    draw(state)
   }
-  document.querySelector('figure').onpointerleave=()=>art.style.transform=''
+  function sync(){
+    cancelAnimationFrame(frame)
+    toggle.hidden=canvas.hidden
+    toggle.classList.toggle('paused',paused)
+    toggle.setAttribute('aria-label',paused?'播放背景动画':'暂停背景动画')
+    if(visible&&!document.hidden&&!canvas.hidden){
+      draw(state)
+      last=performance.now()
+      if(!paused)frame=requestAnimationFrame(tick)
+    }
+  }
+  toggle.onclick=()=>{paused=!paused;sync()}
+  preference.onchange=()=>{paused=preference.matches;sync()}
+  document.addEventListener('visibilitychange',sync)
+  canvas.addEventListener('webglcontextlost',sync)
+  canvas.addEventListener('spectrumrestored',sync)
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;sync()}).observe(canvas)
+  new ResizeObserver(()=>{
+    const {width,height}=canvas.getBoundingClientRect()
+    const scale=Math.min(devicePixelRatio,1.6,Math.sqrt(1100000/(width*height)))
+    canvas.width=Math.round(width*scale)
+    canvas.height=Math.round(height*scale)
+    sync()
+  }).observe(canvas)
 }
+try{startBackground()}catch(error){document.querySelector('canvas').hidden=true;console.warn(error)}
+
